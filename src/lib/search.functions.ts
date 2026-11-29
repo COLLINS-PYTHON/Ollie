@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { requireLearningAccess } from "./access.server";
+import { requireActiveDevice, requireLearningAccess } from "./access.server";
 
 const MODEL = "openai/gpt-6-luna";
 const GATEWAY = "https://ai.gateway.lovable.dev/v1/responses";
@@ -17,7 +17,7 @@ const LOCKED = {
 
 const schema = z.object({
   question: z.string().min(1).max(500),
-  deviceKey: z.string().uuid().optional(),
+  deviceKey: z.string().uuid(),
   child: z.object({
     age: z.number().int().min(4).max(12),
     readingLevel: z.enum(["none", "sounding", "stories", "chapters"]),
@@ -241,10 +241,7 @@ export const askOllie = createServerFn({ method: "POST" })
   .inputValidator((data) => schema.parse(data))
   .handler(async ({ data, context }) => {
     await requireLearningAccess(context.supabase, context.userId, process.env["REVENUECAT_SECRET_KEY"]);
-    if (data.deviceKey) {
-      const { data: device } = await context.supabase.from("devices").select("revoked").eq("account_id", context.userId).eq("device_key", data.deviceKey).maybeSingle();
-      if (device?.revoked) return { ok: false as const, error: "This device was logged out." };
-    }
+    if (!await requireActiveDevice(context.supabase, context.userId, data.deviceKey)) return { ok: false as const, error: "This device was logged out." };
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) return { ok: false as const, error: "AI is not configured yet." };
     try {

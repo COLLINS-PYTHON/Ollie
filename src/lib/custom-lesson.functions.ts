@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { z } from "zod";
-import { requireLearningAccess } from "./access.server";
+import { requireActiveDevice, requireLearningAccess } from "./access.server";
 import { callModel, parseJson } from "./ai-text.server";
 
 const schema = z.object({
@@ -9,6 +9,7 @@ const schema = z.object({
   age: z.number().int().min(4).max(12),
   band: z.enum(["4-6", "7-9", "10-12"]),
   struggle: z.boolean(),
+  deviceKey: z.string().uuid(),
 });
 
 const lessonSchema = z.object({
@@ -36,6 +37,7 @@ export const generateCustomLesson = createServerFn({ method: "POST" })
   .inputValidator((data) => schema.parse(data))
   .handler(async ({ data, context }) => {
     await requireLearningAccess(context.supabase, context.userId, process.env["REVENUECAT_SECRET_KEY"]);
+    if (!await requireActiveDevice(context.supabase, context.userId, data.deviceKey)) return { ok: false as const };
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (!apiKey) return { ok: false as const };
     const words = data.band === "4-6" ? "very short, simple words, one sentence per slide" : data.band === "7-9" ? "short sentences, one or two per slide" : "two clear, interesting sentences per slide";

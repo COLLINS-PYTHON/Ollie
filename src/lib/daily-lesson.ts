@@ -8,6 +8,7 @@ import { cacheDay, localDay, nextSelection, reusableSelection, type BagState, ty
 import type { Band } from './slideshow/types';
 import { completedCount } from './slideshow-store';
 import { customDay, loadCustom } from './custom-lesson-store';
+import { deviceKey } from './cloud-sync';
 
 const KEY = 'ollie-daily-selection-v1';
 function restore(cached: CachedDay, band: Band): Day & { image?: string } {
@@ -34,7 +35,7 @@ export async function selectDailyLesson(band: Band): Promise<Day & { image?: str
     if (!cloudId) throw new Error('This learning space is still saving. Please try again shortly.');
     const { data: child, error: childError } = await supabase.from('children').select('id').eq('account_id', session.user.id).eq('id', cloudId).maybeSingle();
     if (childError || !child) throw new Error('Your lesson could not be loaded. Please try again.');
-    const { data, error } = await supabase.rpc('select_daily_lesson', { p_child_id: child.id, p_day: day, p_custom: custom as unknown as Json });
+    const { data, error } = await supabase.rpc('select_daily_lesson', { p_child_id: child.id, p_day: day, p_custom: custom as unknown as Json, p_device_key: deviceKey() });
     if (error || !data) throw new Error('Your lesson could not be loaded. Please try again.');
     return restore(data as unknown as CachedDay, band);
   }

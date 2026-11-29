@@ -288,6 +288,15 @@ export type Database = {
     }
     Functions: {
       select_daily_lesson: {
+        Args: {
+          p_child_id: string
+          p_custom: Json
+          p_day: string
+          p_device_key: string
+        }
+        Returns: Json
+      }
+      select_daily_lesson_core: {
         Args: { p_child_id: string; p_custom?: Json; p_day: string }
         Returns: Json
       }

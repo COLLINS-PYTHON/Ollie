@@ -233,7 +233,6 @@ async function deviceRevoked(userId: string) {
   const { data } = await supabase.from("devices").select("id, revoked").eq("account_id", userId).eq("device_key", deviceKey()).maybeSingle();
   if (!data?.revoked) return false;
   await clearReminders();
-  await supabase.from("devices").delete().eq("id", data.id);
   await supabase.auth.signOut();
   clearFamilyStorage();
   sessionStorage.removeItem("ollie-onboarding-draft-v1");
