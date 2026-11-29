@@ -146,7 +146,7 @@ export async function pullAll() {
 /* Pictures: each one is saved as a small file in the parent's own folder. */
 export async function uploadPicture(p: Picture, id = activeKidId(), storageId = readFamily().kids.find(k => k.id === id)?.storageId ?? (id === "first" ? "first" : readFamily().kids.find(k => k.id === id)?.cloudId ?? id)) {
   const { data: { session } } = await supabase.auth.getSession();
-  if (!session) return;
+  if (!session || await deviceRevoked(session.user.id)) return;
   const body = new Blob([JSON.stringify(p)], { type: "application/json" });
   await supabase.storage.from("pictures").upload(`${session.user.id}/${storageId}/${p.id}.json`, body, { upsert: true });
 }

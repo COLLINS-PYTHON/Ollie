@@ -1,3 +1,4 @@
+import { deviceKey } from "@/lib/cloud-sync";
 import { Link } from "@tanstack/react-router";
 import { speak as naturalSpeak } from "@/lib/speak";
 import { useEffect, useRef, useState } from "react";
@@ -134,6 +135,7 @@ function SearchChat() {
       const res = await askOllie({
         data: {
           question,
+          deviceKey: deviceKey(),
           child: { age: child.age, readingLevel: child.readingLevel, tone: child.tone, interests: child.interests },
           history: next.slice(-8).map((m) => ({
             role: m.role === "sent" ? ("user" as const) : ("assistant" as const),
